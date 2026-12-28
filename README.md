@@ -26,6 +26,15 @@ Unsupported/unparseable frames are re-emitted verbatim, so parsing is lossless: 
 
 ---
 
+## Per-sport spoof devices
+
+MyWhoosh records treadmill runs as well as rides, so device identity is
+per sport: cycling activities use the **ride device**, running activities
+the **run device**, both picked on the *Devices* page and persisted per
+user. Unknown sports fall back to the selected/default device with a log
+warning. The dashboard shows both selections and breaks activities down
+into Rides/Runs; the Activities page filters All/Rides/Runs.
+
 ## Watch spoof catalog
 
 Garmin Connect validates the `product` id inside the FIT, which is what decides the device shown on your activity page. MyWhooshSync ships a catalog of **36 real Garmin watches** (Fenix, Edge, Forerunner, Venu, Epix, Descent, Instinct and friends) — pick whatever you like on the *Watches* page and every subsequent upload claims to come from that watch. The default (as in the original tool) is **Garmin Fenix 6S Pro (product 3288)**.
@@ -66,7 +75,7 @@ meant for a private server / home network — nothing else guards it.
 ## Usage
 
 1. **Connections** — enter your MyWhoosh credentials and your Garmin Connect email/password. Ticking *remember password* stores the password AES-encrypted (Laravel app key) on this server so tokens can be refreshed automatically later; otherwise the connection is one-shot. If Garmin login fails with an MFA error, disable 2FA for that account (SSO-with-MFA is not supported).
-2. **Watches** — pick the Garmin watch that uploads should claim to come from. Defaults to Fenix 6S Pro.
+2. **Devices** — pick a spoof device for rides and one for runs (e.g. a trainer for cycling, a watch for treadmill runs). Each selection is saved and shown on the dashboard; until picked, the previous single selected/default device applies. Optional `DEVICE_CYCLING` / `DEVICE_RUNNING` env vars (catalog names) seed the initial choice.
 3. **Activities** —
    - *Fetch from MyWhoosh*: imports headers for the last *N* days from MyWhoosh.
    - *Sync all* / the per-row **Sync** action: for each pending activity the app downloads the FIT, applies the fixes, uploads it to Garmin, and marks the activity **Synced**. If a fixed FIT already exists on disk it is reused rather than rebuilt.
