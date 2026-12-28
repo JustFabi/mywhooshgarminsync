@@ -201,3 +201,15 @@ php -d memory_limit=2G tests/scripts/fit_smoke.php
 - [mywoosh2garmin](https://github.com/jdelrue/mywoosh2garmin) — the original Go implementation whose protocol details this app reproduces.
 - [muktihari/fit](https://github.com/muktihari/fit) — the Go FIT library the PHP codec was ported from.
 - This project is not affiliated with MyWhoosh or Garmin. Credentials you enter are stored only on your own server (passwords optionally, AES-encrypted with your `APP_KEY`). Use at your own risk.
+
+## Screenshots
+
+Dark theme (default), with demo-obfuscated account/activity details:
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+![Setup wizard](docs/screenshots/setup-wizard.png)
+
+![Activities](docs/screenshots/activities.png)
+
+![Devices](docs/screenshots/devices.png)
