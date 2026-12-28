@@ -61,7 +61,7 @@ function select(device: DeviceSummary) {
     <Head title="Devices" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div class="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
+        <div class="pz-rise flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
             <FlashAlert />
 
             <div class="flex flex-wrap items-center justify-between gap-3">

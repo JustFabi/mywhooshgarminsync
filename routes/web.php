@@ -3,12 +3,16 @@
 use App\Http\Controllers\ActivityController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\SetupController;
 use App\Http\Controllers\WatchController;
 use Illuminate\Support\Facades\Route;
 
 // No authentication: every route is public to whoever can reach the app.
 Route::get('/', DashboardController::class)->name('home');
 Route::get('dashboard', DashboardController::class)->name('dashboard');
+
+Route::get('setup', [SetupController::class, 'index'])->name('setup.index');
+Route::post('setup/sport-mode', [SetupController::class, 'sportMode'])->name('setup.sport-mode');
 
 Route::get('connections', [ConnectionController::class, 'index'])->name('connections.index');
 Route::post('connections/mywhoosh', [ConnectionController::class, 'connectMyWhoosh'])->name('connections.mywhoosh.connect');

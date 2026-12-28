@@ -7,14 +7,20 @@ use App\Models\Device;
 use App\Support\ConnectionState;
 use App\Support\LocalUser;
 use App\Support\PerSportDevice;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response|RedirectResponse
     {
         $user = LocalUser::get();
+        if (! $request->boolean('skip')
+            && (ConnectionState::myWhoosh($user) === null || ConnectionState::garmin($user) === null)) {
+            return redirect()->route('setup.index');
+        }
 
         $base = Activity::query()->where('user_id', $user->id);
 

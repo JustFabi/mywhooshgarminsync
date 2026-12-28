@@ -24,6 +24,7 @@ class User extends Model
         'selected_device_id',
         'cycling_device_id',
         'running_device_id',
+        'sport_mode',
     ];
 
     public function myWhoosh(): HasOne

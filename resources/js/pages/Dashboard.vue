@@ -13,7 +13,7 @@ import AppLayout from '@/layouts/AppLayout.vue';
 import type { ActivitySummary, BreadcrumbItem, ConnectionInfo, DeviceSummary } from '@/types';
 import { Head, Link } from '@inertiajs/vue3';
 import { fullDate, km } from '@/lib/format';
-import { ArrowRight, CircleOff, Inbox, Link2, Watch } from 'lucide-vue-next';
+import { ArrowRight, Bike, CircleOff, Footprints, Inbox, Link2, Sparkles, Watch, Zap } from 'lucide-vue-next';
 
 interface Props {
     stats: { total: number; pending: number; synced: number; failed: number };
@@ -38,8 +38,21 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
         <div class="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
             <FlashAlert />
 
+            <section class="pz-hero pz-rise p-6 md:p-8">
+                <div class="relative z-10 flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p class="flex items-center gap-2 text-[11px] font-black uppercase tracking-[.25em] text-lime-300"><Zap class="size-4" /> Training command centre</p>
+                        <h1 class="mt-2 text-3xl font-black md:text-5xl">Ride hard. Run strong.<br /><span class="pz-gradient-text">Sync everything.</span></h1>
+                    </div>
+                    <div class="flex gap-2">
+                        <Button as-child size="lg"><Link :href="route('activities.index')">Activities <ArrowRight class="size-4" /></Link></Button>
+                        <Button as-child size="lg" variant="secondary"><Link :href="route('setup.index')"><Sparkles class="size-4" /> Setup</Link></Button>
+                    </div>
+                </div>
+            </section>
+
             <div class="grid auto-rows-min gap-4 md:grid-cols-4">
-                <Card>
+                <Card class="pz-card pz-rise">
                     <CardHeader class="pb-2">
                         <CardDescription>Activities</CardDescription>
                         <CardTitle class="text-3xl tabular-nums">{{ props.stats.total }}</CardTitle>
@@ -49,7 +62,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                     </CardContent>
                 </Card>
 
-                <Card>
+                <Card class="pz-card pz-rise">
                     <CardHeader class="pb-2">
                         <CardDescription>Synced</CardDescription>
                         <CardTitle class="text-3xl tabular-nums text-emerald-600 dark:text-emerald-400">
@@ -61,7 +74,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                     </CardContent>
                 </Card>
 
-                <Card>
+                <Card class="pz-card pz-rise">
                     <CardHeader class="pb-2">
                         <CardDescription>Pending</CardDescription>
                         <CardTitle class="text-3xl tabular-nums text-sky-600 dark:text-sky-400">
@@ -73,7 +86,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                     </CardContent>
                 </Card>
 
-                <Card>
+                <Card class="pz-card pz-rise">
                     <CardHeader class="pb-2">
                         <CardDescription>Failed</CardDescription>
                         <CardTitle class="text-3xl tabular-nums text-red-600 dark:text-red-400">
@@ -89,7 +102,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
             <div class="grid gap-4 md:grid-cols-2">
                 <Card v-for="(s, cat) in props.bySport" :key="cat" v-show="cat !== 'unknown' || s.count">
                     <CardHeader class="pb-2">
-                        <CardDescription>{{ s.label }} — {{ s.device ?? 'fallback device' }}</CardDescription>
+                        <CardDescription class="flex items-center gap-2"><Bike v-if="cat === 'cycling'" class="size-4 text-primary" /><Footprints v-else-if="cat === 'running'" class="size-4 text-cyan-400" />{{ s.label }} — {{ s.device ?? 'fallback device' }}</CardDescription>
                         <CardTitle class="text-3xl tabular-nums">{{ s.count }}</CardTitle>
                     </CardHeader>
                     <CardContent class="text-xs text-muted-foreground">
@@ -105,7 +118,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
             </div>
 
             <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-                <Card class="flex flex-col">
+                <Card class="pz-card pz-rise flex flex-col">
                     <CardHeader>
                         <CardDescription>MyWhoosh</CardDescription>
                         <CardTitle class="flex items-center gap-2">
@@ -140,7 +153,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                     </CardContent>
                 </Card>
 
-                <Card class="flex flex-col">
+                <Card class="pz-card pz-rise flex flex-col">
                     <CardHeader>
                         <CardDescription>Garmin Connect</CardDescription>
                         <CardTitle class="flex items-center gap-2">
@@ -165,7 +178,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                     </CardContent>
                 </Card>
 
-                <Card class="flex flex-col">
+                <Card class="pz-card pz-rise flex flex-col">
                     <CardHeader>
                         <CardDescription>Spoof device — rides</CardDescription>
                         <CardTitle class="flex items-center gap-2">
@@ -184,7 +197,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                     </CardContent>
                 </Card>
 
-                <Card class="flex flex-col">
+                <Card class="pz-card pz-rise flex flex-col">
                     <CardHeader>
                         <CardDescription>Spoof device — runs</CardDescription>
                         <CardTitle class="flex items-center gap-2">
