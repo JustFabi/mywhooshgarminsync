@@ -13,6 +13,7 @@ use App\Services\Sync\ActivitySyncService;
 use App\Support\EnvFile;
 use App\Support\GarminDevices;
 use App\Support\LocalUser;
+use App\Support\PerSportDevice;
 use Illuminate\Console\Command;
 
 /**
@@ -68,7 +69,8 @@ class MyWhooshCron extends Command
             return self::FAILURE;
         }
 
-        $this->info('Spoof watch: '.$device->name.' (product '.$device->product_id.')');
+        $sel = PerSportDevice::selections($user);
+        $this->info('Per-sport device identity: cycling='.($sel['cycling']?->name ?? 'none').', running='.($sel['running']?->name ?? 'none').', fallback='.$device->name.' (product '.$device->product_id.')');
 
         // ---- ensure MyWhoosh session ---------------------------------
         $myWhoosh = new MyWhooshService($user);
@@ -278,7 +280,9 @@ class MyWhooshCron extends Command
         $results = [];
 
         foreach ($activities as $activity) {
-            $result = $sync->sync($activity, $device);
+            $perSport = PerSportDevice::forActivity($activity, $device, fn ($m) => $this->warn($m)) ?? $device;
+            $this->line('  device: '.$perSport->name.' (product '.$perSport->product_id.', sport '.($activity->sport_type ?? 'unknown').')');
+            $result = $sync->sync($activity, $perSport);
             $results[$activity->id] = [$result['status'], $result['message']];
         }
 

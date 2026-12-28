@@ -16,8 +16,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ActivityController extends Controller
 {
-    public function index(): Response
+    public function index(\Illuminate\Http\Request $request): Response
     {
+        $sport = in_array($request->query('sport'), ['rides', 'runs'], true) ? $request->query('sport') : 'all';
         $user = LocalUser::get();
 
         // Ensure the device catalog exists before first use.
@@ -27,6 +28,8 @@ class ActivityController extends Controller
 
         $activities = Activity::query()
             ->where('user_id', $user->id)
+            ->when($sport === 'rides', fn ($q) => $q->where(fn ($w) => $w->where('sport_type', 'like', '%cycl%')->orWhere('sport_type', 'like', '%bike%')->orWhere('sport_type', 'like', '%ride%')))
+            ->when($sport === 'runs', fn ($q) => $q->where(fn ($w) => $w->where('sport_type', 'like', '%run%')->orWhere('sport_type', 'like', '%treadmill%')))
             ->orderByDesc('start_at')
             ->with('device')
             ->simplePaginate(25, ['*'], 'page')
@@ -39,6 +42,9 @@ class ActivityController extends Controller
                 'next_page' => $activities->hasMorePages() ? $activities->currentPage() + 1 : null,
                 'prev_page' => $activities->currentPage() > 1 ? $activities->currentPage() - 1 : null,
             ],
+            'sport' => $sport,
+            'rideDevice' => \App\Support\PerSportDevice::selected('cycling', $user)?->name,
+            'runDevice' => \App\Support\PerSportDevice::selected('running', $user)?->name,
             'watch' => $watch !== null ? [
                 'id' => $watch->id,
                 'name' => $watch->name,
@@ -154,9 +160,8 @@ class ActivityController extends Controller
 
     private function deviceFor(Activity $activity): Device
     {
-        return Device::query()->find($activity->device_id)
-            ?? LocalUser::get()->selectedDevice
-            ?? Device::default()
+        $fallback = LocalUser::get()->selectedDevice ?? Device::default();
+        return \App\Support\PerSportDevice::forActivity($activity, $fallback)
             ?? throw new \RuntimeException('No watch available — nothing in the device catalog');
     }
 

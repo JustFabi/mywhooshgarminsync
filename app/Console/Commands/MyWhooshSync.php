@@ -8,6 +8,7 @@ use App\Services\MyWhoosh\MyWhooshService;
 use App\Services\Sync\ActivitySyncService;
 use App\Support\GarminDevices;
 use App\Support\LocalUser;
+use App\Support\PerSportDevice;
 use Illuminate\Console\Command;
 use Illuminate\Support\Str;
 
@@ -48,7 +49,8 @@ class MyWhooshSync extends Command
             return self::FAILURE;
         }
 
-        $this->info('Spoof watch: '.$device->name.' (product '.$device->product_id.')');
+        $sel = PerSportDevice::selections($user);
+        $this->info('Spoof devices: ride='.($sel['cycling']?->name ?? 'none').', run='.($sel['running']?->name ?? 'none').', fallback='.$device->name.' (product '.$device->product_id.')');
 
         // ---- import ----
         if (! $this->option('upload-only')) {
@@ -88,7 +90,9 @@ class MyWhooshSync extends Command
             $this->line(str_repeat('-', 60));
             $this->line($activity->start_at->format('D d M Y H:i').'  '.$activity->title);
 
-            $result = $service->sync($activity, $device);
+            $perSport = ($this->option('watch') ? $device : PerSportDevice::forActivity($activity, $device, fn ($m) => $this->warn($m))) ?? $device;
+            $this->line('  device: '.$perSport->name.' (product '.$perSport->product_id.', sport '.($activity->sport_type ?? 'unknown').')');
+            $result = $service->sync($activity, $perSport);
 
             foreach ($result['log'] as $line) {
                 Str::startsWith($line, '!')
