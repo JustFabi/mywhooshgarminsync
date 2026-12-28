@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import FlashAlert from '@/components/FlashAlert.vue';
+import SportIcon from '@/components/SportIcon.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -178,7 +179,7 @@ async function syncAllPending() {
         </div>
 
         <div class="text-right text-xs text-muted-foreground">
-          <p>Spoof devices: rides {{ props.rideDevice ?? 'not picked' }}, runs {{ props.runDevice ?? 'not picked' }} (fallback: <span class="font-medium text-foreground">{{ props.watch?.name ?? 'unknown' }}</span></p>
+          <p class="flex flex-wrap items-center justify-end gap-1.5">Spoof devices: <SportIcon sport="ride" label="Ride device" class="text-base text-primary" /> <span class="break-words">{{ props.rideDevice ?? 'not picked' }}</span> · <SportIcon sport="run" label="Run device" class="text-base text-cyan-400" /> <span class="break-words">{{ props.runDevice ?? 'not picked' }}</span> (fallback: <span class="break-words font-medium text-foreground">{{ props.watch?.name ?? 'unknown' }}</span>)</p>
           <a :href="route('watches.index')" class="underline underline-offset-4 hover:text-foreground">change</a>
         </div>
       </div>
@@ -186,8 +187,8 @@ async function syncAllPending() {
       <div class="flex gap-2">
         <a v-for="tab in [{k:'all',l:'All'},{k:'rides',l:'Rides'},{k:'runs',l:'Runs'}]" :key="tab.k"
            :href="route('activities.index') + '?sport=' + tab.k"
-           class="rounded-md border px-3 py-1.5 text-sm"
-           :class="props.sport === tab.k ? 'bg-primary text-primary-foreground' : 'bg-secondary'">{{ tab.l }}</a>
+           class="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm"
+           :class="props.sport === tab.k ? 'bg-primary text-primary-foreground' : 'bg-secondary'"><SportIcon v-if="tab.k === 'rides'" sport="ride" label="Rides" class="text-lg" /><SportIcon v-else-if="tab.k === 'runs'" sport="run" label="Runs" class="text-lg" /><span v-else>{{ tab.l }}</span></a>
       </div>
 
       <!-- progress line -->
@@ -227,7 +228,7 @@ async function syncAllPending() {
                     {{ fullDate(row.start_at) }}
                   </td>
                   <td class="whitespace-nowrap px-4 py-2">
-                    <span class="rounded-full border px-2 py-0.5 text-xs">{{ /run|treadmill/i.test(row.sport_type ?? '') ? 'Run' : /cycl|bike|ride/i.test(row.sport_type ?? '') ? 'Ride' : (row.sport_type ?? 'Other') }}</span>
+                    <span class="inline-flex rounded-full border px-2 py-0.5 text-base"><SportIcon v-if="/run|treadmill/i.test(row.sport_type ?? '')" sport="run" label="Run" class="text-cyan-400" /><SportIcon v-else-if="/cycl|bike|ride/i.test(row.sport_type ?? '')" sport="ride" label="Ride" class="text-primary" /><span v-else class="text-xs">{{ row.sport_type ?? 'Other' }}</span></span>
                   </td>
                   <td class="max-w-64 px-4 py-2">
                     <p class="truncate font-medium" :title="row.title">{{ row.title }}</p>
@@ -254,8 +255,8 @@ async function syncAllPending() {
                       {{ row.error_message }}
                     </p>
                   </td>
-                  <td class="max-w-40 whitespace-nowrap px-4 py-2 text-xs">
-                    <span class="truncate">{{ row.device ?? '—' }}</span>
+                  <td class="max-w-40 px-4 py-2 text-xs">
+                    <span class="break-words">{{ row.device ?? '—' }}</span>
                   </td>
                   <td class="whitespace-nowrap px-2 py-2 text-right">
                     <div class="flex items-center justify-end gap-1">

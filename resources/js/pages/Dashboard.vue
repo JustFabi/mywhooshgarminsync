@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import FlashAlert from '@/components/FlashAlert.vue';
+import SportIcon from '@/components/SportIcon.vue';
 import StatusBadge from '@/components/StatusBadge.vue';
 import { Button } from '@/components/ui/button';
 import {
@@ -102,7 +103,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
             <div class="grid gap-4 md:grid-cols-2">
                 <Card v-for="(s, cat) in props.bySport" :key="cat" v-show="cat !== 'unknown' || s.count">
                     <CardHeader class="pb-2">
-                        <CardDescription class="flex items-center gap-2"><Bike v-if="cat === 'cycling'" class="size-4 text-primary" /><Footprints v-else-if="cat === 'running'" class="size-4 text-cyan-400" />{{ s.label }} — {{ s.device ?? 'fallback device' }}</CardDescription>
+                        <CardDescription class="flex flex-wrap items-center gap-2"><SportIcon v-if="cat === 'cycling'" sport="ride" label="Rides" class="text-lg text-primary" /><SportIcon v-else-if="cat === 'running'" sport="run" label="Runs" class="text-lg text-cyan-400" /><span v-else>{{ s.label }}</span><span class="break-words">{{ s.device ?? 'fallback device' }}</span></CardDescription>
                         <CardTitle class="text-3xl tabular-nums">{{ s.count }}</CardTitle>
                     </CardHeader>
                     <CardContent class="text-xs text-muted-foreground">
@@ -112,7 +113,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                             <StatusBadge :status="item.status" />
                         </div>
                         <p v-if="!s.count" class="mt-1">None yet.</p>
-                        <Link class="mt-2 inline-block underline" :href="route('activities.index') + '?sport=' + (cat === 'cycling' ? 'rides' : cat === 'running' ? 'runs' : 'all')">View {{ s.label.toLowerCase() }}</Link>
+                        <Link class="mt-2 inline-flex items-center gap-1 underline" :href="route('activities.index') + '?sport=' + (cat === 'cycling' ? 'rides' : cat === 'running' ? 'runs' : 'all')">View <SportIcon v-if="cat === 'cycling'" sport="ride" label="rides" /><SportIcon v-else-if="cat === 'running'" sport="run" label="runs" /><span v-else>{{ s.label.toLowerCase() }}</span></Link>
                     </CardContent>
                 </Card>
             </div>
@@ -127,7 +128,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                                 :class="props.mywhoosh ? 'text-emerald-500' : 'text-muted-foreground'"
                                 :is="props.mywhoosh ? Link2 : CircleOff"
                             />
-                            <span class="truncate">{{ props.mywhoosh ? props.mywhoosh.email : 'Not connected' }}</span>
+                            <span class="min-w-0 break-all text-base leading-tight" :title="props.mywhoosh?.email">{{ props.mywhoosh ? props.mywhoosh.email : 'Not connected' }}</span>
                         </CardTitle>
                     </CardHeader>
                     <CardContent class="flex-1 text-xs text-muted-foreground">
@@ -147,8 +148,9 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                             as="button"
                             class="!inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-secondary px-2.5 text-xs font-medium text-secondary-foreground hover:bg-secondary/90"
                             preserve-scroll
+                            title="Import rides and runs from MyWhoosh for the last 14 days. This does not upload to Garmin — the sync timer uploads pending activities, or use Sync on the Activities page."
                         >
-                            Refresh 14d
+                            Fetch last 14 days
                         </Link>
                     </CardContent>
                 </Card>
@@ -162,7 +164,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                                 :class="props.garmin ? 'text-emerald-500' : 'text-muted-foreground'"
                                 :is="props.garmin ? Link2 : CircleOff"
                             />
-                            <span class="truncate">{{ props.garmin ? props.garmin.email : 'Not connected' }}</span>
+                            <span class="min-w-0 break-all text-base leading-tight" :title="props.garmin?.email">{{ props.garmin ? props.garmin.email : 'Not connected' }}</span>
                         </CardTitle>
                     </CardHeader>
                     <CardContent class="flex-1 text-xs text-muted-foreground">
@@ -180,10 +182,10 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
 
                 <Card class="pz-card pz-rise flex flex-col">
                     <CardHeader>
-                        <CardDescription>Spoof device — rides</CardDescription>
+                        <CardDescription class="flex items-center gap-2">Spoof device <SportIcon sport="ride" label="Rides" class="text-lg text-primary" /></CardDescription>
                         <CardTitle class="flex items-center gap-2">
-                            <Watch class="size-4 shrink-0 text-muted-foreground" />
-                            <span class="truncate">{{ props.rideDevice ? props.rideDevice.name : 'No ride device picked' }}</span>
+                            <SportIcon sport="ride" label="Ride device" class="text-2xl text-primary" />
+                            <span class="min-w-0 break-words text-lg leading-tight">{{ props.rideDevice ? props.rideDevice.name : 'No ride device picked' }}</span>
                         </CardTitle>
                     </CardHeader>
                     <CardContent class="flex-1 text-xs text-muted-foreground">
@@ -199,10 +201,10 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
 
                 <Card class="pz-card pz-rise flex flex-col">
                     <CardHeader>
-                        <CardDescription>Spoof device — runs</CardDescription>
+                        <CardDescription class="flex items-center gap-2">Spoof device <SportIcon sport="run" label="Runs" class="text-lg text-cyan-400" /></CardDescription>
                         <CardTitle class="flex items-center gap-2">
-                            <Watch class="size-4 shrink-0 text-muted-foreground" />
-                            <span class="truncate">{{ props.runDevice ? props.runDevice.name : 'No run device picked' }}</span>
+                            <SportIcon sport="run" label="Run device" class="text-2xl text-cyan-400" />
+                            <span class="min-w-0 break-words text-lg leading-tight">{{ props.runDevice ? props.runDevice.name : 'No run device picked' }}</span>
                         </CardTitle>
                     </CardHeader>
                     <CardContent class="flex-1 text-xs text-muted-foreground">
@@ -239,7 +241,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                                 <div class="text-xs text-muted-foreground">
                                     {{ fullDate(item.start_at) }}
                                     <span v-if="item.distance_km"> · {{ km(item.distance_km) }}</span>
-                                    <span v-if="item.sport_type"> · {{ item.sport_type }}</span><span v-if="item.device"> · {{ item.device }}</span>
+                                    <span v-if="item.sport_type" class="inline-flex items-center gap-1"> · <SportIcon v-if="/run|treadmill/i.test(item.sport_type)" sport="run" label="Run" class="text-cyan-400" /><SportIcon v-else-if="/cycl|bike|ride/i.test(item.sport_type)" sport="ride" label="Ride" class="text-primary" /><span v-else>{{ item.sport_type }}</span></span><span v-if="item.device" class="break-words"> · {{ item.device }}</span>
                                 </div>
                             </div>
                             <StatusBadge :status="item.status" />

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import FlashAlert from '@/components/FlashAlert.vue';
+import SportIcon from '@/components/SportIcon.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -88,8 +89,8 @@ function select(device: DeviceSummary) {
                     :class="picker === 'ride' ? 'border-ring ring-ring ring-1' : ''"
                     @click="picker = 'ride'"
                 >
-                    <span class="block text-xs font-medium uppercase tracking-wide text-muted-foreground">Ride device</span>
-                    <span class="mt-1 block text-base font-semibold">{{ rideDevice ? rideDevice.name : 'Not picked' }}</span>
+                    <span class="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground"><SportIcon sport="ride" label="Ride device" class="text-xl text-primary" /> device</span>
+                    <span class="mt-1 block break-words text-base font-semibold leading-tight">{{ rideDevice ? rideDevice.name : 'Not picked' }}</span>
                     <span class="text-xs text-muted-foreground">
                         {{ rideDevice ? 'product ' + rideDevice.product_id + ' — synced rides pretend to be recorded by this device' : 'Pick from the catalog below' }}
                     </span>
@@ -101,19 +102,20 @@ function select(device: DeviceSummary) {
                     :class="picker === 'run' ? 'border-ring ring-ring ring-1' : ''"
                     @click="picker = 'run'"
                 >
-                    <span class="block text-xs font-medium uppercase tracking-wide text-muted-foreground">Run device</span>
-                    <span class="mt-1 block text-base font-semibold">{{ runDevice ? runDevice.name : 'Not picked' }}</span>
+                    <span class="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground"><SportIcon sport="run" label="Run device" class="text-xl text-cyan-400" /> device</span>
+                    <span class="mt-1 block break-words text-base font-semibold leading-tight">{{ runDevice ? runDevice.name : 'Not picked' }}</span>
                     <span class="text-xs text-muted-foreground">
                         {{ runDevice ? 'product ' + runDevice.product_id + ' — synced runs pretend to be recorded by this device' : 'Pick from the catalog below' }}
                     </span>
                 </button>
             </div>
 
-            <p class="text-sm">
+            <p class="flex flex-wrap items-center gap-1.5 text-sm">
                 Picking for:
-                <strong>{{ picker === 'ride' ? 'Ride device' : 'Run device' }}</strong>
-                — click a device in the catalog to save it as the
-                {{ picker === 'ride' ? 'ride' : 'run' }} device.
+                <SportIcon v-if="picker === 'ride'" sport="ride" label="Ride device" class="text-xl text-primary" />
+                <SportIcon v-else sport="run" label="Run device" class="text-xl text-cyan-400" />
+                <strong>device</strong>
+                — click a device in the catalog to save it.
             </p>
 
             <div class="flex flex-wrap gap-1.5">
@@ -150,10 +152,10 @@ function select(device: DeviceSummary) {
                     />
 
                     <span class="min-w-0">
-                        <span class="block truncate text-sm font-medium">{{ device.name }}</span>
+                        <span class="block break-words text-sm font-medium leading-tight">{{ device.name }}</span>
                         <span class="text-xs text-muted-foreground">product {{ device.product_id }}</span>
-                        <span v-if="props.selectedRide === device.id" class="ml-2 rounded-full border px-2 py-0.5 text-[10px] font-medium">Ride</span>
-                        <span v-if="props.selectedRun === device.id" class="ml-2 rounded-full border px-2 py-0.5 text-[10px] font-medium">Run</span>
+                        <span v-if="props.selectedRide === device.id" class="ml-2 inline-flex rounded-full border px-2 py-0.5 text-sm text-primary"><SportIcon sport="ride" label="Selected ride device" /></span>
+                        <span v-if="props.selectedRun === device.id" class="ml-2 inline-flex rounded-full border px-2 py-0.5 text-sm text-cyan-400"><SportIcon sport="run" label="Selected run device" /></span>
                     </span>
 
                     <Check
