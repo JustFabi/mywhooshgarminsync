@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * Per-sport device identity (local patches 0001+0002, Roby 2026-12-28):
+ * Per-sport device identity:
  * cycling/rides and running/treadmill each have their own spoof device,
  * picked on the Devices page and persisted on the user row
  * (users.cycling_device_id / users.running_device_id). The picker wins;
