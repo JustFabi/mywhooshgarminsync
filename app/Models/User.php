@@ -22,6 +22,9 @@ class User extends Model
         'name',
         'email',
         'selected_device_id',
+        'cycling_device_id',
+        'running_device_id',
+        'sport_mode',
     ];
 
     public function myWhoosh(): HasOne
@@ -37,6 +40,16 @@ class User extends Model
     public function selectedDevice(): BelongsTo
     {
         return $this->belongsTo(Device::class, 'selected_device_id');
+    }
+
+    public function cyclingDevice(): BelongsTo
+    {
+        return $this->belongsTo(Device::class, 'cycling_device_id');
+    }
+
+    public function runningDevice(): BelongsTo
+    {
+        return $this->belongsTo(Device::class, 'running_device_id');
     }
 
     public function activities(): HasMany

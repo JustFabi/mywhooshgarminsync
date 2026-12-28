@@ -102,16 +102,20 @@ final class ActivitySyncService
     {
         $path = $this->storagePath($activity);
 
-        if (!$fresh && $activity->fit_fixed_path && Storage::exists($activity->fit_fixed_path)) {
+        if (!$fresh && $activity->fit_fixed_path && Storage::exists($activity->fit_fixed_path)
+            && (int) $activity->device_id === (int) $device->id) {
             return [(string) Storage::get($activity->fit_fixed_path), []];
         }
+        $cacheNote = (!$fresh && $activity->fit_fixed_path)
+            ? ['! cached fixed FIT invalidated: device changed to '.$device->name]
+            : [];
 
         $mywhoosh = new MyWhooshService($activity->user);
         $bytes = $mywhoosh->call(
             fn (MyWhooshClient $client) => $client->downloadFit((string) $activity->activity_file_id),
         );
 
-        $log = ['→ downloaded FIT from MyWhoosh ('.strlen($bytes).' bytes)'];
+        $log = array_merge($cacheNote, ['→ downloaded FIT from MyWhoosh ('.strlen($bytes).' bytes)']);
 
         [$fixed, $fixLines, $warnings] = FitFixer::fix($bytes, [
             'name' => $device->name,

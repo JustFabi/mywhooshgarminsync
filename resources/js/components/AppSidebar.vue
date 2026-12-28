@@ -4,7 +4,8 @@ import NavMain from '@/components/NavMain.vue';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/vue3';
-import { Activity, Github, LayoutGrid, Link2, Watch } from 'lucide-vue-next';
+import { Activity, Github, LayoutGrid, Link2, Moon, Sparkles, Sun, Watch } from 'lucide-vue-next';
+import { useAppearance } from '@/composables/useAppearance';
 import AppLogo from './AppLogo.vue';
 
 const mainNavItems: NavItem[] = [
@@ -19,9 +20,14 @@ const mainNavItems: NavItem[] = [
         icon: Activity,
     },
     {
-        title: 'Watches',
+        title: 'Devices',
         href: '/watches',
         icon: Watch,
+    },
+    {
+        title: 'Setup',
+        href: '/setup',
+        icon: Sparkles,
     },
     {
         title: 'Connections',
@@ -29,6 +35,9 @@ const mainNavItems: NavItem[] = [
         icon: Link2,
     },
 ];
+
+const { appearance, updateAppearance } = useAppearance();
+function toggleTheme() { updateAppearance(appearance.value === 'dark' ? 'light' : 'dark'); }
 
 const footerNavItems: NavItem[] = [
     {
@@ -58,6 +67,11 @@ const footerNavItems: NavItem[] = [
         </SidebarContent>
 
         <SidebarFooter>
+            <button type="button" class="mx-2 mb-1 flex items-center gap-2 rounded-xl border border-sidebar-border px-3 py-2 text-sm font-semibold text-sidebar-foreground transition hover:bg-sidebar-accent" @click="toggleTheme">
+                <Sun v-if="appearance === 'dark'" class="size-4 text-amber-300" />
+                <Moon v-else class="size-4 text-cyan-500" />
+                {{ appearance === 'dark' ? 'Light mode' : 'Dark mode' }}
+            </button>
             <NavFooter :items="footerNavItems" />
         </SidebarFooter>
     </Sidebar>

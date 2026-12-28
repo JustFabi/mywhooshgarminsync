@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import FlashAlert from '@/components/FlashAlert.vue';
+import SportIcon from '@/components/SportIcon.vue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import AppLayout from '@/layouts/AppLayout.vue';
@@ -11,13 +12,22 @@ import { computed, ref } from 'vue';
 interface Props {
     devices: DeviceSummary[];
     selected: number | null;
+    selectedRide: number | null;
+    selectedRun: number | null;
+    sport: 'ride' | 'run';
 }
 
 const props = defineProps<Props>();
 
-const breadcrumbs: BreadcrumbItem[] = [{ title: 'Watches', href: '/watches' }];
+const breadcrumbs: BreadcrumbItem[] = [{ title: 'Devices', href: '/watches' }];
 
 const query = ref('');
+
+/** Which picker the catalog grid applies to: ride or run device. */
+const picker = ref<'ride' | 'run'>(props.sport);
+
+const rideDevice = computed(() => props.devices.find((d) => d.id === props.selectedRide) ?? null);
+const runDevice = computed(() => props.devices.find((d) => d.id === props.selectedRun) ?? null);
 
 /** Optional brand filter chips. */
 const familyFilter = ref<string | null>(null);
@@ -37,7 +47,10 @@ const filtered = computed(() =>
 );
 
 function select(device: DeviceSummary) {
-    const form = useForm({ device_id: device.id });
+    const form = useForm({
+        device_id: device.id,
+        sport: picker.value === 'ride' ? 'cycling' : 'running',
+    });
     form.post(route('watches.select'), {
         preserveState: true,
         preserveScroll: true,
@@ -46,20 +59,19 @@ function select(device: DeviceSummary) {
 </script>
 
 <template>
-    <Head title="Watches" />
+    <Head title="Devices" />
 
     <AppLayout :breadcrumbs="breadcrumbs">
-        <div class="flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
+        <div class="pz-rise flex h-full flex-1 flex-col gap-4 rounded-xl p-4">
             <FlashAlert />
 
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h2 class="text-lg font-semibold">Spoof watch</h2>
+                    <h2 class="text-lg font-semibold">Spoof devices</h2>
                     <p class="text-sm text-muted-foreground">
-                        Garmin Connect sees the recording device. Picking a real Garmin watch that
-                        records indoor cycling unlocks Garmin's training metrics for the ride.
-                        Default: Garmin Fenix 6S Pro (product 3288) — the same watch the original
-                        Go tool always spoofed.
+                        Garmin Connect sees the recording device. Rides and runs each get their
+                        own spoof device — pick one for each below. Selections are saved and
+                        apply to every sync afterwards.
                     </p>
                 </div>
 
@@ -68,6 +80,43 @@ function select(device: DeviceSummary) {
                     <Input v-model="query" placeholder="Filter…" class="w-56 pl-8" />
                 </div>
             </div>
+
+            <div class="grid gap-3 md:grid-cols-2">
+                <button
+                    id="ride-picker"
+                    type="button"
+                    class="rounded-xl border p-4 text-left transition hover:border-ring hover:bg-accent/50"
+                    :class="picker === 'ride' ? 'border-ring ring-ring ring-1' : ''"
+                    @click="picker = 'ride'"
+                >
+                    <span class="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground"><SportIcon sport="ride" label="Ride device" class="text-xl text-primary" /> device</span>
+                    <span class="mt-1 block break-words text-base font-semibold leading-tight">{{ rideDevice ? rideDevice.name : 'Not picked' }}</span>
+                    <span class="text-xs text-muted-foreground">
+                        {{ rideDevice ? 'product ' + rideDevice.product_id + ' — synced rides pretend to be recorded by this device' : 'Pick from the catalog below' }}
+                    </span>
+                </button>
+                <button
+                    id="run-picker"
+                    type="button"
+                    class="rounded-xl border p-4 text-left transition hover:border-ring hover:bg-accent/50"
+                    :class="picker === 'run' ? 'border-ring ring-ring ring-1' : ''"
+                    @click="picker = 'run'"
+                >
+                    <span class="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-muted-foreground"><SportIcon sport="run" label="Run device" class="text-xl text-cyan-400" /> device</span>
+                    <span class="mt-1 block break-words text-base font-semibold leading-tight">{{ runDevice ? runDevice.name : 'Not picked' }}</span>
+                    <span class="text-xs text-muted-foreground">
+                        {{ runDevice ? 'product ' + runDevice.product_id + ' — synced runs pretend to be recorded by this device' : 'Pick from the catalog below' }}
+                    </span>
+                </button>
+            </div>
+
+            <p class="flex flex-wrap items-center gap-1.5 text-sm">
+                Picking for:
+                <SportIcon v-if="picker === 'ride'" sport="ride" label="Ride device" class="text-xl text-primary" />
+                <SportIcon v-else sport="run" label="Run device" class="text-xl text-cyan-400" />
+                <strong>device</strong>
+                — click a device in the catalog to save it.
+            </p>
 
             <div class="flex flex-wrap gap-1.5">
                 <button
@@ -93,30 +142,33 @@ function select(device: DeviceSummary) {
                     v-for="device in filtered"
                     :key="device.id"
                     class="relative flex items-start gap-3 rounded-xl border p-4 text-left transition hover:border-ring hover:bg-accent/50"
-                    :class="props.selected === device.id ? 'border-ring ring-ring ring-1' : ''"
+                    :class="(picker === 'ride' ? props.selectedRide : props.selectedRun) === device.id ? 'border-ring ring-ring ring-1' : ''"
                     type="button"
                     @click="select(device)"
                 >
                     <Watch
                         class="mt-0.5 size-4 shrink-0"
-                        :class="props.selected === device.id ? 'text-primary' : 'text-muted-foreground'"
+                        :class="props.selectedRide === device.id || props.selectedRun === device.id ? 'text-primary' : 'text-muted-foreground'"
                     />
 
                     <span class="min-w-0">
-                        <span class="block truncate text-sm font-medium">{{ device.name }}</span>
+                        <span class="block break-words text-sm font-medium leading-tight">{{ device.name }}</span>
                         <span class="text-xs text-muted-foreground">product {{ device.product_id }}</span>
+                        <span v-if="props.selectedRide === device.id" class="ml-2 inline-flex rounded-full border px-2 py-0.5 text-sm text-primary"><SportIcon sport="ride" label="Selected ride device" /></span>
+                        <span v-if="props.selectedRun === device.id" class="ml-2 inline-flex rounded-full border px-2 py-0.5 text-sm text-cyan-400"><SportIcon sport="run" label="Selected run device" /></span>
                     </span>
 
                     <Check
-                        v-if="props.selected === device.id"
+                        v-if="(picker === 'ride' ? props.selectedRide : props.selectedRun) === device.id"
                         class="absolute right-3 top-3 size-4 text-primary"
                     />
                 </button>
             </div>
 
             <p class="text-xs text-muted-foreground">
-                Selection applies to every sync you trigger afterwards. Already-synced rides keep
-                the watch they were synced with; use the per-ride "fix" action to rewrite its FIT.
+                Selections apply to every sync afterwards (rides use the ride device, runs the
+                run device). Already-synced activities keep the device they were synced with;
+                use the per-activity "fix" action to rewrite its FIT.
             </p>
         </div>
     </AppLayout>

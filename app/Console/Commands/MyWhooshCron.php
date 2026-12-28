@@ -9,10 +9,12 @@ use App\Services\Garmin\GarminClient;
 use App\Services\Garmin\GarminService;
 use App\Services\MyWhoosh\MyWhooshAuthException;
 use App\Services\MyWhoosh\MyWhooshService;
+use App\Services\MyWhoosh\MyWhooshSessionBusyException;
 use App\Services\Sync\ActivitySyncService;
 use App\Support\EnvFile;
 use App\Support\GarminDevices;
 use App\Support\LocalUser;
+use App\Support\PerSportDevice;
 use Illuminate\Console\Command;
 
 /**
@@ -68,7 +70,8 @@ class MyWhooshCron extends Command
             return self::FAILURE;
         }
 
-        $this->info('Spoof watch: '.$device->name.' (product '.$device->product_id.')');
+        $sel = PerSportDevice::selections($user);
+        $this->info('Per-sport device identity: cycling='.($sel['cycling']?->name ?? 'none').', running='.($sel['running']?->name ?? 'none').', fallback='.$device->name.' (product '.$device->product_id.')');
 
         // ---- ensure MyWhoosh session ---------------------------------
         $myWhoosh = new MyWhooshService($user);
@@ -79,7 +82,10 @@ class MyWhooshCron extends Command
                 return self::FAILURE;
             }
 
-            $myWhoosh->login($myWhooshEmail, $myWhooshPassword, true);
+            try { $myWhoosh->login($myWhooshEmail, $myWhooshPassword, true); }
+            catch (MyWhooshSessionBusyException $e) { $this->warn('Skipped: '.$e->getMessage().' Will retry next cycle.'); return self::SUCCESS; }
+        } else {
+            $this->line('MyWhoosh: reusing stored token (no login).');
         }
 
         // ---- import new activities -----------------------------------
@@ -91,6 +97,9 @@ class MyWhooshCron extends Command
 
             try {
                 $activities = $this->callMyWhoosh($myWhoosh, $user, $myWhooshEmail, $myWhooshPassword, $days);
+            } catch (MyWhooshSessionBusyException $e) {
+                $this->warn('Skipped: '.$e->getMessage().' Ride/app session untouched; retry next cycle.');
+                return self::SUCCESS;
             } catch (\Throwable $e) {
                 $this->error('MyWhoosh import failed: '.$e->getMessage());
 
@@ -196,7 +205,9 @@ class MyWhooshCron extends Command
         try {
             return $service->call(fn ($client) => $client->activitiesWithinDays($days));
         } catch (MyWhooshAuthException $e) {
-            if ($email === '' || $password === '') {
+            // MyWhooshService::call already did its one re-login when a
+            // password is remembered; don't login twice in one cycle.
+            if ($email === '' || $password === '' || $user->myWhoosh?->canAutoRelogin()) {
                 throw $e;
             }
 
@@ -278,7 +289,9 @@ class MyWhooshCron extends Command
         $results = [];
 
         foreach ($activities as $activity) {
-            $result = $sync->sync($activity, $device);
+            $perSport = PerSportDevice::forActivity($activity, $device, fn ($m) => $this->warn($m)) ?? $device;
+            $this->line('  device: '.$perSport->name.' (product '.$perSport->product_id.', sport '.($activity->sport_type ?? 'unknown').')');
+            $result = $sync->sync($activity, $perSport);
             $results[$activity->id] = [$result['status'], $result['message']];
         }
 

@@ -3,7 +3,8 @@ import ConnectionCard from '@/components/ConnectionCard.vue';
 import FlashAlert from '@/components/FlashAlert.vue';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem, ConnectionInfo } from '@/types';
-import { Head } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
+import { Sparkles } from 'lucide-vue-next';
 
 defineProps<{
     mywhoosh: ConnectionInfo | null;
@@ -19,6 +20,12 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Connections', href: '/connectio
     <AppLayout :breadcrumbs="breadcrumbs">
         <div class="mx-auto flex h-full max-w-3xl flex-1 flex-col gap-4 rounded-xl p-4">
             <FlashAlert />
+            <section class="pz-hero pz-rise p-6">
+                <div class="relative z-10 flex flex-wrap items-center justify-between gap-3">
+                    <div><h1 class="text-2xl font-black">Connections</h1><p class="text-sm text-slate-300">Your source and your destination, linked.</p></div>
+                    <Link :href="route('setup.index')" class="inline-flex items-center gap-2 rounded-xl bg-lime-400 px-4 py-2 text-sm font-black text-slate-950"><Sparkles class="size-4" /> Re-run setup</Link>
+                </div>
+            </section>
 
             <ConnectionCard
                 kind="mywhoosh"
