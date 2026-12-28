@@ -6,6 +6,7 @@ use App\Support\ConnectionState;
 use App\Support\GarminDevices;
 use App\Support\LocalUser;
 use App\Support\PerSportDevice;
+use App\Support\SyncScheduler;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -26,6 +27,7 @@ class SetupController extends Controller
                 ->map(fn (Device $d) => ['id'=>$d->id,'name'=>$d->name,'product_id'=>(int)$d->product_id]),
             'selectedRide' => $sel['cycling']?->id,
             'selectedRun' => $sel['running']?->id,
+            'scheduler' => SyncScheduler::state(),
             'stats' => [
                 'total' => Activity::query()->where('user_id',$user->id)->count(),
                 'synced' => Activity::query()->where('user_id',$user->id)->where('status',Activity::STATUS_SYNCED)->count(),

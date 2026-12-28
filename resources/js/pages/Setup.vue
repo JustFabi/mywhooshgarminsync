@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { BreadcrumbItem, ConnectionInfo, DeviceSummary } from '@/types';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
-import { ArrowLeft, ArrowRight, Bike, Check, Footprints, LoaderCircle, PartyPopper, RefreshCw, Sparkles, Trophy, Watch, Zap } from 'lucide-vue-next';
+import { ArrowLeft, ArrowRight, Bike, Check, Clock, Footprints, Hand, LoaderCircle, PartyPopper, RefreshCw, Sparkles, Trophy, Watch, Zap } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 
 interface Props {
@@ -14,6 +14,7 @@ interface Props {
     devices: DeviceSummary[];
     selectedRide: number | null;
     selectedRun: number | null;
+    scheduler: { enabled: boolean; interval_minutes: number; intervals: number[]; last_run_at: string | null; next_run_at: string | null; last_status: string | null; last_message: string | null };
     stats: { total: number; synced: number; pending: number };
 }
 const props = defineProps<Props>();
@@ -23,7 +24,7 @@ const step = ref(1);
 const mode = ref<'ride' | 'run' | 'both'>(props.sportMode);
 const fetching = ref(false);
 const fetched = ref(false);
-const steps = ['Your sports', 'MyWhoosh', 'Garmin', 'Devices', 'First sync'];
+const steps = ['Your sports', 'MyWhoosh', 'Garmin', 'Devices', 'First sync', 'Auto-sync'];
 const progress = computed(() => (step.value / steps.length) * 100);
 
 const mwForm = useForm({ email: props.mywhoosh?.email ?? '', password: '', remember: true });
@@ -40,7 +41,7 @@ function connect(kind: 'mywhoosh' | 'garmin') {
     const url = route(kind === 'mywhoosh' ? 'connections.mywhoosh.connect' : 'connections.garmin.connect');
     form.post(url, {
         preserveScroll: true,
-        onSuccess: () => { form.password = ''; step.value = Math.min(5, step.value + 1); },
+        onSuccess: () => { form.password = ''; step.value = Math.min(6, step.value + 1); },
     });
 }
 function saveDevice(sport: 'cycling' | 'running', id: number | null) {
@@ -53,6 +54,21 @@ function firstFetch() {
         preserveScroll: true,
         onFinish: () => { fetching.value = false; fetched.value = true; },
     });
+}
+const schedChoice = ref<number | 'manual'>(props.scheduler.enabled ? props.scheduler.interval_minutes : 'manual');
+const schedOptions: { value: number | 'manual'; label: string; blurb: string; recommended?: boolean }[] = [
+    { value: 15, label: 'Every 15 min', blurb: 'Fresh in Garmin soon after you finish', recommended: true },
+    { value: 30, label: 'Every 30 min', blurb: 'A relaxed pace' },
+    { value: 60, label: 'Every hour', blurb: 'Same-day, low-key' },
+    { value: 120, label: 'Every 2 hours', blurb: 'Barely-there checking' },
+    { value: 'manual', label: 'Manual only', blurb: 'Sync when you press the button' },
+];
+function chooseSched(v: number | 'manual') {
+    schedChoice.value = v;
+    router.post(route('scheduler.update'), {
+        enabled: v !== 'manual',
+        interval_minutes: v === 'manual' ? props.scheduler.interval_minutes : v,
+    }, { preserveState: true, preserveScroll: true });
 }
 const inputCls = 'h-11 w-full rounded-xl border border-input bg-background/70 px-3 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 </script>
@@ -72,7 +88,7 @@ const inputCls = 'h-11 w-full rounded-xl border border-input bg-background/70 px
                     </h1>
                     <p class="mt-4 max-w-xl text-sm text-slate-300 md:text-base">
                         MyWhoosh rides and treadmill runs, delivered to Garmin Connect with the
-                        right device identity for each sport. Five quick steps.
+                        right device identity for each sport. Six quick steps.
                     </p>
                     <div class="mt-6 flex flex-wrap gap-2 text-xs font-semibold">
                         <span class="rounded-full bg-white/10 px-3 py-1.5">{{ props.stats.total }} activities</span>
@@ -162,7 +178,7 @@ const inputCls = 'h-11 w-full rounded-xl border border-input bg-background/70 px
                     <p class="mt-3 text-xs text-muted-foreground">Saved instantly. Fine-tune any time on the Devices page.</p>
                 </section>
 
-                <section v-else key="s5" class="rounded-3xl border bg-card p-6 text-center shadow-sm">
+                <section v-else-if="step === 5" key="s5" class="rounded-3xl border bg-card p-6 text-center shadow-sm">
                     <Trophy class="mx-auto size-14 text-amber-400" />
                     <h2 class="mt-4 text-3xl font-black">First sync</h2>
                     <p class="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
@@ -185,12 +201,32 @@ const inputCls = 'h-11 w-full rounded-xl border border-input bg-background/70 px
                         <Button as-child size="lg" variant="ghost"><Link :href="route('dashboard')">Go to dashboard</Link></Button>
                     </div>
                 </section>
+                <section v-else key="s6" class="rounded-3xl border bg-card p-6 shadow-sm">
+                    <h2 class="flex items-center gap-2 text-2xl font-black"><Clock class="text-primary" /> How often should we check?</h2>
+                    <p class="mt-1 text-sm text-muted-foreground">Auto-sync looks for new MyWhoosh activities and sends them to Garmin. Change it any time on the dashboard.</p>
+                    <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <button v-for="o in schedOptions" :key="String(o.value)" type="button" class="pz-choice rounded-3xl border p-5 text-left" :class="schedChoice === o.value ? 'pz-choice-active' : ''" @click="chooseSched(o.value)">
+                            <Hand v-if="o.value === 'manual'" class="size-8 text-amber-400" />
+                            <Clock v-else class="size-8 text-primary" />
+                            <span class="mt-3 flex flex-wrap items-center gap-2 text-lg font-black">{{ o.label }}
+                                <span v-if="o.recommended" class="rounded-full bg-primary px-2 py-0.5 text-[11px] font-black uppercase tracking-wide text-primary-foreground">Recommended</span>
+                            </span>
+                            <span class="text-sm text-muted-foreground">{{ o.blurb }}</span>
+                        </button>
+                    </div>
+                    <p class="mt-4 rounded-2xl bg-primary/10 p-4 text-sm">
+                        Safe even mid-ride: checks reuse the stored MyWhoosh token, so there is no login each cycle.
+                        A fresh login happens only if the token is rejected — and if the app is in use, that login is
+                        refused and the cycle simply skips with backoff. Your ride or run is never kicked.
+                    </p>
+                    <p class="mt-3 text-xs text-muted-foreground">Saved instantly when you pick. Currently: {{ props.scheduler.enabled ? `every ${props.scheduler.interval_minutes} min` : 'manual only' }}.</p>
+                </section>
             </Transition>
 
             <div class="flex items-center justify-between">
                 <Button variant="ghost" :disabled="step === 1" @click="step--"><ArrowLeft class="size-4" /> Back</Button>
                 <Link :href="route('dashboard') + '?skip=1'" class="text-xs text-muted-foreground underline">Skip setup</Link>
-                <Button v-if="step < 5" size="lg" @click="step++">Continue <ArrowRight class="size-4" /></Button>
+                <Button v-if="step < 6" size="lg" @click="step++">Continue <ArrowRight class="size-4" /></Button>
                 <span v-else class="flex items-center gap-1 text-sm font-black text-primary"><Check class="size-4" /> All set</span>
             </div>
         </div>
