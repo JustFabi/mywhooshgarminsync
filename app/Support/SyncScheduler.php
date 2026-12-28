@@ -1,0 +1,96 @@
+<?php
+namespace App\Support;
+use App\Models\Setting;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * In-app periodic sync. A small daemon (`php artisan mywhoosh:scheduler`,
+ * started by the Docker entrypoint next to the web server) checks every
+ * few seconds whether a sync is due and runs `mywhoosh:cron`. This makes
+ * `docker compose up` alone enough — no host cron/systemd needed (those
+ * remain a supported alternative; run only ONE scheduler to avoid
+ * duplicate work, the lock below also guards against overlap).
+ *
+ * Config: dashboard toggle/interval (persisted in settings table) win
+ * over env SYNC_ENABLED / SYNC_INTERVAL_MINUTES (default on, 30 min).
+ * Note MyWhoosh allows a single session: a sync login can conflict with
+ * the MyWhoosh app being in use, so avoid very short intervals.
+ */
+final class SyncScheduler {
+    public const INTERVALS = [5, 15, 30, 60, 120, 360, 1440];
+
+    public static function enabled(): bool {
+        $v = Setting::getValue('sync_enabled');
+        if ($v !== null) return $v === '1';
+        return filter_var(env('SYNC_ENABLED', true), FILTER_VALIDATE_BOOL);
+    }
+    public static function intervalMinutes(): int {
+        $v = (int) (Setting::getValue('sync_interval_minutes') ?? env('SYNC_INTERVAL_MINUTES', 30));
+        return in_array($v, self::INTERVALS, true) ? $v : 30;
+    }
+    public static function lastRunAt(): ?CarbonImmutable {
+        $v = Setting::getValue('sync_last_run_at');
+        return $v ? CarbonImmutable::parse($v) : null;
+    }
+    public static function nextRunAt(): ?CarbonImmutable {
+        if (!self::enabled()) return null;
+        $last = self::lastRunAt();
+        if ($last === null) return CarbonImmutable::now();
+        $next = $last->addMinutes(self::intervalMinutes());
+        return $next->isPast() ? CarbonImmutable::now() : $next;
+    }
+    public static function state(): array {
+        return [
+            'enabled' => self::enabled(),
+            'interval_minutes' => self::intervalMinutes(),
+            'intervals' => self::INTERVALS,
+            'last_run_at' => self::lastRunAt()?->toIso8601String(),
+            'next_run_at' => self::nextRunAt()?->toIso8601String(),
+            'last_status' => Setting::getValue('sync_last_status'),
+            'last_message' => Setting::getValue('sync_last_message'),
+        ];
+    }
+    public static function configure(bool $enabled, int $interval): void {
+        if (!in_array($interval, self::INTERVALS, true)) throw new \InvalidArgumentException('Unsupported sync interval');
+        Setting::putValue('sync_enabled', $enabled ? '1' : '0');
+        Setting::putValue('sync_interval_minutes', (string) $interval);
+    }
+    /** @return array{status:string,message:string} */
+    public static function run(bool $force = false): array {
+        if (!$force && !self::enabled()) return ['status' => 'disabled', 'message' => 'Scheduler disabled'];
+        if (!$force) {
+            $last = self::lastRunAt();
+            if ($last !== null && $last->addMinutes(self::intervalMinutes())->isFuture()) {
+                return ['status' => 'not-due', 'message' => 'Next sync at '.self::nextRunAt()?->toDateTimeString()];
+            }
+        }
+        $lockPath = storage_path('app/mywhoosh-sync.lock');
+        @mkdir(dirname($lockPath), 0775, true);
+        $fh = fopen($lockPath, 'c');
+        if ($fh === false || !flock($fh, LOCK_EX | LOCK_NB)) {
+            return ['status' => 'skipped-overlap', 'message' => 'Another sync is already running'];
+        }
+        try {
+            $started = CarbonImmutable::now();
+            Setting::putValue('sync_last_run_at', $started->toIso8601String());
+            $code = Artisan::call('mywhoosh:cron', ['--days' => 7]);
+            $out = trim((string) Artisan::output());
+            $lines = array_values(array_filter(array_map('trim', explode("\n", $out))));
+            $message = $lines === [] ? 'Sync finished' : end($lines);
+            $status = $code === 0 ? 'ok' : 'failed';
+            Setting::putValue('sync_last_status', $status);
+            Setting::putValue('sync_last_message', mb_substr($message, 0, 500));
+            Log::info('mywhoosh scheduler run', ['status' => $status, 'message' => $message, 'forced' => $force]);
+            return ['status' => $status, 'message' => $message];
+        } catch (\Throwable $e) {
+            Setting::putValue('sync_last_status', 'failed');
+            Setting::putValue('sync_last_message', mb_substr($e->getMessage(), 0, 500));
+            Log::warning('mywhoosh scheduler failed', ['error' => $e->getMessage()]);
+            return ['status' => 'failed', 'message' => $e->getMessage()];
+        } finally {
+            flock($fh, LOCK_UN); fclose($fh);
+        }
+    }
+}

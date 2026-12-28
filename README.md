@@ -134,7 +134,20 @@ GARMIN_EMAIL=you@example.com
 GARMIN_PASSWORD=garmin-secret
 ```
 
-Crontab example — every 30 minutes, logging to the app's log directory:
+In-app scheduler (easiest): run the daemon next to the web server and
+syncs happen automatically — interval and on/off are configurable on
+the dashboard (env `SYNC_ENABLED` / `SYNC_INTERVAL_MINUTES` set the
+defaults, 30 minutes out of the box). With Docker, start it from your
+entrypoint alongside `php artisan serve`, so `docker compose up` alone
+is enough. Last/next run and a manual "Sync now" are on the dashboard.
+Runs are lock-guarded against overlap. Note MyWhoosh allows a single
+session, so very short intervals can conflict with the app in use.
+Use EITHER the in-app scheduler OR host cron/systemd, not both.
+
+    php artisan mywhoosh:scheduler          # daemon loop
+    php artisan mywhoosh:scheduler --force  # sync now, once
+
+Crontab alternative — every 30 minutes, logging to the app's log directory:
 
 ```cron
 */30 * * * * cd /srv/mywhooshsync && php artisan mywhoosh:cron >> storage/logs/cron-sync.log 2>&1

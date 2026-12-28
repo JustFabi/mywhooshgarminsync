@@ -7,6 +7,7 @@ use App\Models\Device;
 use App\Support\ConnectionState;
 use App\Support\LocalUser;
 use App\Support\PerSportDevice;
+use App\Support\SyncScheduler;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -87,6 +88,7 @@ class DashboardController extends Controller
             'bySport' => $bySport,
             'rideDevice' => $shape($selections['cycling']),
             'runDevice' => $shape($selections['running']),
+            'scheduler' => SyncScheduler::state(),
         ]);
     }
 }

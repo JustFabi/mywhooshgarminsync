@@ -12,9 +12,9 @@ import {
 } from '@/components/ui/card';
 import AppLayout from '@/layouts/AppLayout.vue';
 import type { ActivitySummary, BreadcrumbItem, ConnectionInfo, DeviceSummary } from '@/types';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 import { fullDate, km } from '@/lib/format';
-import { ArrowRight, Bike, CircleOff, Footprints, Inbox, Link2, Sparkles, Watch, Zap } from 'lucide-vue-next';
+import { ArrowRight, Bike, CircleOff, Clock, Footprints, Inbox, Link2, Play, Sparkles, Watch, Zap } from 'lucide-vue-next';
 
 interface Props {
     stats: { total: number; pending: number; synced: number; failed: number };
@@ -24,12 +24,15 @@ interface Props {
     rideDevice: DeviceSummary | null;
     runDevice: DeviceSummary | null;
     recent: ActivitySummary[];
+    scheduler: { enabled: boolean; interval_minutes: number; intervals: number[]; last_run_at: string | null; next_run_at: string | null; last_status: string | null; last_message: string | null };
     bySport: Record<string, { label: string; count: number; synced: number; distance_km: number; duration_seconds: number; recent: ActivitySummary[]; device?: string | null }>;
 }
 
 const props = defineProps<Props>();
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
+const schedForm = useForm({ enabled: props.scheduler.enabled, interval_minutes: props.scheduler.interval_minutes });
+const saveScheduler = () => schedForm.post(route('scheduler.update'), { preserveScroll: true });
 </script>
 
 <template>
@@ -100,6 +103,26 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                 </Card>
             </div>
 
+
+            <Card class="pz-card pz-rise">
+                <CardHeader class="pb-2">
+                    <CardDescription class="flex items-center gap-2"><Clock class="size-4" /> Auto-sync scheduler</CardDescription>
+                    <CardTitle class="text-lg">{{ props.scheduler.enabled ? `Every ${props.scheduler.interval_minutes} min` : 'Disabled' }}</CardTitle>
+                </CardHeader>
+                <CardContent class="space-y-3 text-xs text-muted-foreground">
+                    <p>Last run: {{ fullDate(props.scheduler.last_run_at) }}<span v-if="props.scheduler.last_status"> · {{ props.scheduler.last_status }}<span v-if="props.scheduler.last_message"> — {{ props.scheduler.last_message }}</span></span><br />Next run: {{ props.scheduler.enabled ? fullDate(props.scheduler.next_run_at) : '—' }}</p>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="flex items-center gap-1"><input type="checkbox" v-model="schedForm.enabled" class="size-4 accent-lime-400" /> Enabled</label>
+                        <select v-model.number="schedForm.interval_minutes" class="rounded-md border border-border bg-secondary px-2 py-1.5 text-secondary-foreground">
+                            <option v-for="m in props.scheduler.intervals" :key="m" :value="m">{{ m >= 60 ? `${m / 60} h` : `${m} min` }}</option>
+                        </select>
+                        <Button size="sm" :disabled="schedForm.processing" @click="saveScheduler">Save</Button>
+                        <Link :href="route('scheduler.run')" method="post" as="button" preserve-scroll class="!inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-secondary px-2.5 text-xs font-medium text-secondary-foreground hover:bg-secondary/90"><Play class="size-3.5" /> Sync now</Link>
+                    </div>
+                    <p>Runs in-app — no host cron needed. MyWhoosh allows one session, so very short intervals can conflict with the app in use. If you also run a host timer/cron, disable one of them.</p>
+                </CardContent>
+            </Card>
+
             <div class="grid gap-4 md:grid-cols-2">
                 <Card v-for="(s, cat) in props.bySport" :key="cat" v-show="cat !== 'unknown' || s.count">
                     <CardHeader class="pb-2">
@@ -148,7 +171,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                             as="button"
                             class="!inline-flex h-8 items-center justify-center gap-1.5 rounded-md border border-border bg-secondary px-2.5 text-xs font-medium text-secondary-foreground hover:bg-secondary/90"
                             preserve-scroll
-                            title="Import rides and runs from MyWhoosh for the last 14 days. This does not upload to Garmin — the sync timer uploads pending activities, or use Sync on the Activities page."
+                            title="Import rides and runs from MyWhoosh for the last 14 days. This does not upload to Garmin — the auto-sync scheduler uploads pending activities, or use Sync on the Activities page."
                         >
                             Fetch last 14 days
                         </Link>
