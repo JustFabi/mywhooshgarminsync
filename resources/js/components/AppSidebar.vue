@@ -19,7 +19,7 @@ const mainNavItems: NavItem[] = [
         icon: Activity,
     },
     {
-        title: 'Watches',
+        title: 'Devices',
         href: '/watches',
         icon: Watch,
     },

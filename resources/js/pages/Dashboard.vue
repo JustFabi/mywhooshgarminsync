@@ -20,7 +20,10 @@ interface Props {
     mywhoosh: ConnectionInfo | null;
     garmin: ConnectionInfo | null;
     watch: DeviceSummary | null;
+    rideDevice: DeviceSummary | null;
+    runDevice: DeviceSummary | null;
     recent: ActivitySummary[];
+    bySport: Record<string, { label: string; count: number; synced: number; distance_km: number; duration_seconds: number; recent: ActivitySummary[]; device?: string | null }>;
 }
 
 const props = defineProps<Props>();
@@ -83,7 +86,25 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                 </Card>
             </div>
 
-            <div class="grid gap-4 md:grid-cols-3">
+            <div class="grid gap-4 md:grid-cols-2">
+                <Card v-for="(s, cat) in props.bySport" :key="cat" v-show="cat !== 'unknown' || s.count">
+                    <CardHeader class="pb-2">
+                        <CardDescription>{{ s.label }} — {{ s.device ?? 'fallback device' }}</CardDescription>
+                        <CardTitle class="text-3xl tabular-nums">{{ s.count }}</CardTitle>
+                    </CardHeader>
+                    <CardContent class="text-xs text-muted-foreground">
+                        <p>{{ s.distance_km }} km · {{ Math.round(s.duration_seconds / 60) }} min total · {{ s.synced }} synced</p>
+                        <div v-for="item in s.recent" :key="item.id" class="mt-1 flex justify-between gap-2">
+                            <span class="truncate">{{ item.title }} · {{ fullDate(item.start_at) }}</span>
+                            <StatusBadge :status="item.status" />
+                        </div>
+                        <p v-if="!s.count" class="mt-1">None yet.</p>
+                        <Link class="mt-2 inline-block underline" :href="route('activities.index') + '?sport=' + (cat === 'cycling' ? 'rides' : cat === 'running' ? 'runs' : 'all')">View {{ s.label.toLowerCase() }}</Link>
+                    </CardContent>
+                </Card>
+            </div>
+
+            <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                 <Card class="flex flex-col">
                     <CardHeader>
                         <CardDescription>MyWhoosh</CardDescription>
@@ -146,19 +167,38 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
 
                 <Card class="flex flex-col">
                     <CardHeader>
-                        <CardDescription>Spoof watch</CardDescription>
+                        <CardDescription>Spoof device — rides</CardDescription>
                         <CardTitle class="flex items-center gap-2">
                             <Watch class="size-4 shrink-0 text-muted-foreground" />
-                            <span class="truncate">{{ props.watch ? props.watch.name : 'No watch selected' }}</span>
+                            <span class="truncate">{{ props.rideDevice ? props.rideDevice.name : 'No ride device picked' }}</span>
                         </CardTitle>
                     </CardHeader>
                     <CardContent class="flex-1 text-xs text-muted-foreground">
-                        <span v-if="props.watch">product {{ props.watch.product_id }} — synced rides pretend to be recorded by this device</span>
-                        <span v-else>Choose the Garmin watch MyWhoosh rides should look like</span>
+                        <span v-if="props.rideDevice">product {{ props.rideDevice.product_id }} — synced rides pretend to be recorded by this device</span>
+                        <span v-else>Choose the device synced rides should look like</span>
                     </CardContent>
                     <CardContent>
                         <Button as-child size="sm" variant="secondary">
-                            <Link :href="route('watches.index')">Choose <ArrowRight class="size-3.5" /></Link>
+                            <Link :href="route('watches.index') + '?sport=ride#ride-picker'">Choose <ArrowRight class="size-3.5" /></Link>
+                        </Button>
+                    </CardContent>
+                </Card>
+
+                <Card class="flex flex-col">
+                    <CardHeader>
+                        <CardDescription>Spoof device — runs</CardDescription>
+                        <CardTitle class="flex items-center gap-2">
+                            <Watch class="size-4 shrink-0 text-muted-foreground" />
+                            <span class="truncate">{{ props.runDevice ? props.runDevice.name : 'No run device picked' }}</span>
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent class="flex-1 text-xs text-muted-foreground">
+                        <span v-if="props.runDevice">product {{ props.runDevice.product_id }} — synced runs pretend to be recorded by this device</span>
+                        <span v-else>Choose the device synced runs should look like</span>
+                    </CardContent>
+                    <CardContent>
+                        <Button as-child size="sm" variant="secondary">
+                            <Link :href="route('watches.index') + '?sport=run#run-picker'">Choose <ArrowRight class="size-3.5" /></Link>
                         </Button>
                     </CardContent>
                 </Card>
@@ -168,7 +208,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                 <CardHeader class="flex-row items-center justify-between space-y-0">
                     <div class="space-y-1">
                         <CardTitle>Recent activities</CardTitle>
-                        <CardDescription>The newest five rides</CardDescription>
+                        <CardDescription>The newest five rides and runs</CardDescription>
                     </div>
                     <Button as-child size="sm" variant="ghost">
                         <Link :href="route('activities.index')">All activities <ArrowRight class="size-3.5" /></Link>
@@ -186,7 +226,7 @@ const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' 
                                 <div class="text-xs text-muted-foreground">
                                     {{ fullDate(item.start_at) }}
                                     <span v-if="item.distance_km"> · {{ km(item.distance_km) }}</span>
-                                    <span v-if="item.device"> · {{ item.device }}</span>
+                                    <span v-if="item.sport_type"> · {{ item.sport_type }}</span><span v-if="item.device"> · {{ item.device }}</span>
                                 </div>
                             </div>
                             <StatusBadge :status="item.status" />

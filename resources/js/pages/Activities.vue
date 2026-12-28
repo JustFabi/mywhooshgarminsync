@@ -44,6 +44,9 @@ interface Props {
     prev_page: number | null;
   };
   watch: { id: number; name: string; product_id: number } | null;
+  rideDevice: string | null;
+  runDevice: string | null;
+  sport: 'all' | 'rides' | 'runs';
 }
 
 const props = defineProps<Props>();
@@ -152,7 +155,7 @@ async function syncAllPending() {
         <div class="flex items-end gap-2">
           <form @submit.prevent="fetchForm.post(fetchUrl)" class="flex items-end gap-2">
             <div class="w-40">
-              <label class="mb-1 block text-xs text-muted-foreground">Import last</label>
+              <label class="mb-1 block text-xs text-muted-foreground">Import last (days)</label>
               <Input
                 v-model="fetchForm.days"
                 type="number"
@@ -175,9 +178,16 @@ async function syncAllPending() {
         </div>
 
         <div class="text-right text-xs text-muted-foreground">
-          <p>Spoof watch: <span class="font-medium text-foreground">{{ props.watch?.name ?? 'unknown' }}</span></p>
+          <p>Spoof devices: rides {{ props.rideDevice ?? 'not picked' }}, runs {{ props.runDevice ?? 'not picked' }} (fallback: <span class="font-medium text-foreground">{{ props.watch?.name ?? 'unknown' }}</span></p>
           <a :href="route('watches.index')" class="underline underline-offset-4 hover:text-foreground">change</a>
         </div>
+      </div>
+
+      <div class="flex gap-2">
+        <a v-for="tab in [{k:'all',l:'All'},{k:'rides',l:'Rides'},{k:'runs',l:'Runs'}]" :key="tab.k"
+           :href="route('activities.index') + '?sport=' + tab.k"
+           class="rounded-md border px-3 py-1.5 text-sm"
+           :class="props.sport === tab.k ? 'bg-primary text-primary-foreground' : 'bg-secondary'">{{ tab.l }}</a>
       </div>
 
       <!-- progress line -->
@@ -193,13 +203,14 @@ async function syncAllPending() {
               <thead>
                 <tr class="border-b text-left text-xs text-muted-foreground">
                   <th class="whitespace-nowrap px-4 py-3 font-medium">Start</th>
+                  <th class="px-4 py-3 font-medium">Sport</th>
                   <th class="px-4 py-3 font-medium">Activity</th>
                   <th class="whitespace-nowrap px-4 py-3 text-right font-medium">Distance</th>
                   <th class="whitespace-nowrap px-4 py-3 text-right font-medium">Duration</th>
                   <th class="whitespace-nowrap px-4 py-3 text-right font-medium">Power</th>
                   <th class="whitespace-nowrap px-4 py-3 text-right font-medium">HR</th>
                   <th class="whitespace-nowrap px-4 py-3 font-medium">Status</th>
-                  <th class="px-4 py-3 font-medium">Watch</th>
+                  <th class="px-4 py-3 font-medium">Device</th>
                   <th class="whitespace-nowrap px-4 py-3 text-right font-medium">Actions</th>
                 </tr>
               </thead>
@@ -214,6 +225,9 @@ async function syncAllPending() {
                 <tr v-for="row in rows" :key="row.id" class="group">
                   <td class="whitespace-nowrap px-4 py-2 text-xs">
                     {{ fullDate(row.start_at) }}
+                  </td>
+                  <td class="whitespace-nowrap px-4 py-2">
+                    <span class="rounded-full border px-2 py-0.5 text-xs">{{ /run|treadmill/i.test(row.sport_type ?? '') ? 'Run' : /cycl|bike|ride/i.test(row.sport_type ?? '') ? 'Ride' : (row.sport_type ?? 'Other') }}</span>
                   </td>
                   <td class="max-w-64 px-4 py-2">
                     <p class="truncate font-medium" :title="row.title">{{ row.title }}</p>
