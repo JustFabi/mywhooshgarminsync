@@ -17,6 +17,7 @@ class MyWhooshAccount extends Model
         'access_token',
         'whoosh_id',
         'connected_at',
+        'device_id',
     ];
 
     protected function casts(): array

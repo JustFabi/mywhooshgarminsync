@@ -9,6 +9,7 @@ use App\Services\Garmin\GarminClient;
 use App\Services\Garmin\GarminService;
 use App\Services\MyWhoosh\MyWhooshAuthException;
 use App\Services\MyWhoosh\MyWhooshService;
+use App\Services\MyWhoosh\MyWhooshSessionBusyException;
 use App\Services\Sync\ActivitySyncService;
 use App\Support\EnvFile;
 use App\Support\GarminDevices;
@@ -81,7 +82,10 @@ class MyWhooshCron extends Command
                 return self::FAILURE;
             }
 
-            $myWhoosh->login($myWhooshEmail, $myWhooshPassword, true);
+            try { $myWhoosh->login($myWhooshEmail, $myWhooshPassword, true); }
+            catch (MyWhooshSessionBusyException $e) { $this->warn('Skipped: '.$e->getMessage().' Will retry next cycle.'); return self::SUCCESS; }
+        } else {
+            $this->line('MyWhoosh: reusing stored token (no login).');
         }
 
         // ---- import new activities -----------------------------------
@@ -93,6 +97,9 @@ class MyWhooshCron extends Command
 
             try {
                 $activities = $this->callMyWhoosh($myWhoosh, $user, $myWhooshEmail, $myWhooshPassword, $days);
+            } catch (MyWhooshSessionBusyException $e) {
+                $this->warn('Skipped: '.$e->getMessage().' Ride/app session untouched; retry next cycle.');
+                return self::SUCCESS;
             } catch (\Throwable $e) {
                 $this->error('MyWhoosh import failed: '.$e->getMessage());
 
@@ -198,7 +205,9 @@ class MyWhooshCron extends Command
         try {
             return $service->call(fn ($client) => $client->activitiesWithinDays($days));
         } catch (MyWhooshAuthException $e) {
-            if ($email === '' || $password === '') {
+            // MyWhooshService::call already did its one re-login when a
+            // password is remembered; don't login twice in one cycle.
+            if ($email === '' || $password === '' || $user->myWhoosh?->canAutoRelogin()) {
                 throw $e;
             }
 

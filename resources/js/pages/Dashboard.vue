@@ -119,7 +119,7 @@ const saveScheduler = () => schedForm.post(route('scheduler.update'), { preserve
                         <Button size="sm" :disabled="schedForm.processing" @click="saveScheduler">Save</Button>
                         <Link :href="route('scheduler.run')" method="post" as="button" preserve-scroll class="!inline-flex h-8 items-center gap-1.5 rounded-md border border-border bg-secondary px-2.5 text-xs font-medium text-secondary-foreground hover:bg-secondary/90"><Play class="size-3.5" /> Sync now</Link>
                     </div>
-                    <p>Runs in-app — no host cron needed. MyWhoosh allows one session, so very short intervals can conflict with the app in use. If you also run a host timer/cron, disable one of them.</p>
+                    <p>Runs in-app — no host cron needed. Stored MyWhoosh token is reused each cycle (no login); a fresh login happens only if the token is rejected, and if the app is in use that login is refused and the cycle skips with backoff — your ride is not kicked. 15 min default is safe even for rides over an hour. If you also run a host timer/cron, disable one of them.</p>
                 </CardContent>
             </Card>
 

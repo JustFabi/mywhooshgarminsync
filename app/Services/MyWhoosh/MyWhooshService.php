@@ -3,6 +3,8 @@
 namespace App\Services\MyWhoosh;
 
 use App\Models\User;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * Per-user MyWhoosh facade: resolves the connected account and transparently
@@ -31,6 +33,7 @@ final class MyWhooshService
 
         $client = MyWhooshClient::fromAccount($account);
 
+        Log::info('mywhoosh: reusing stored token (no login)');
         try {
             return $callback($client);
         } catch (MyWhooshAuthException $e) {
@@ -38,6 +41,7 @@ final class MyWhooshService
                 throw $e;
             }
 
+            Log::warning('mywhoosh: stored token rejected, one re-login attempt');
             $this->login($account->email, $account->password ?? '');
 
             return $callback(MyWhooshClient::fromAccount($account->refresh()));
@@ -49,7 +53,8 @@ final class MyWhooshService
      */
     public function login(string $email, string $password, bool $rememberPassword = false): void
     {
-        ['accessToken' => $accessToken, 'whooshId' => $whooshId] = MyWhooshClient::login($email, $password);
+        $deviceId = $this->user->myWhoosh?->device_id ?: (string) Str::uuid();
+        ['accessToken' => $accessToken, 'whooshId' => $whooshId] = MyWhooshClient::login($email, $password, $deviceId);
 
         $this->user->myWhoosh()->updateOrCreate(
             ['user_id' => $this->user->id],
@@ -59,6 +64,7 @@ final class MyWhooshService
                 'access_token' => $accessToken,
                 'whoosh_id' => $whooshId,
                 'connected_at' => now(),
+                'device_id' => $deviceId,
             ],
         );
     }

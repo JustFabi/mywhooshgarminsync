@@ -32,7 +32,7 @@ final class MyWhooshClient
      *
      * @return array{client: self, accessToken: string, whooshId: string}
      */
-    public static function login(string $email, string $password): array
+    public static function login(string $email, string $password, ?string $deviceId = null): array
     {
         $response = Http::timeout(self::TIMEOUT)
             ->acceptJson()
@@ -42,7 +42,7 @@ final class MyWhooshClient
                 'Platform' => 'Android',
                 'Action' => 1001,
                 'CorrelationId' => self::uuid(),
-                'DeviceId' => self::uuid(),
+                'DeviceId' => $deviceId ?: self::uuid(),
                 'Authorization' => '',
             ]);
 
@@ -57,7 +57,9 @@ final class MyWhooshClient
         $data = $response->json() ?? [];
 
         if (! ($data['Success'] ?? false)) {
-            throw new MyWhooshException('login failed: '.($data['Message'] ?? 'unknown error'));
+            $msg=(string)($data['Message'] ?? 'unknown error');
+            if (MyWhooshSessionBusyException::isBusyMessage($msg)) throw new MyWhooshSessionBusyException('MyWhoosh app session active — login deferred: '.$msg);
+            throw new MyWhooshException('login failed: '.$msg);
         }
 
         $token = $data['AccessToken'] ?? '';

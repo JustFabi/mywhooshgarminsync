@@ -137,11 +137,14 @@ GARMIN_PASSWORD=garmin-secret
 In-app scheduler (easiest): run the daemon next to the web server and
 syncs happen automatically — interval and on/off are configurable on
 the dashboard (env `SYNC_ENABLED` / `SYNC_INTERVAL_MINUTES` set the
-defaults, 30 minutes out of the box). With Docker, start it from your
+defaults, 15 minutes out of the box (token reuse makes this safe)). With Docker, start it from your
 entrypoint alongside `php artisan serve`, so `docker compose up` alone
 is enough. Last/next run and a manual "Sync now" are on the dashboard.
 Runs are lock-guarded against overlap. Note MyWhoosh allows a single
-session, so very short intervals can conflict with the app in use.
+session, but the stored token is reused each cycle (no login per sync);
+a fresh login happens only if the token is rejected, and if the app is
+in use that login is refused and the cycle skips with exponential
+backoff — the ride is not kicked. 15 minutes is safe for long rides (stored-token reuse).
 Use EITHER the in-app scheduler OR host cron/systemd, not both.
 
     php artisan mywhoosh:scheduler          # daemon loop
