@@ -14,13 +14,13 @@ use Illuminate\Support\Facades\Log;
  * duplicate work, the lock below also guards against overlap).
  *
  * Config: dashboard toggle/interval (persisted in settings table) win
- * over env SYNC_ENABLED / SYNC_INTERVAL_MINUTES (default on, 30 min).
+ * over env SYNC_ENABLED / SYNC_INTERVAL_MINUTES (default on, 15 min).
  * MyWhoosh single-session: stored token is reused (no login per cycle);
  * fresh login only on 401/403, and if the app holds the session login is
  * refused and the cycle is skipped with backoff — ride is not kicked.
  */
 final class SyncScheduler {
-    public const INTERVALS = [15, 30, 60, 120, 360, 1440]; // 30 default: token reuse makes interval low-risk; 5 removed
+    public const INTERVALS = [15, 30, 60, 120, 360, 1440]; // 15 default: token reuse makes interval low-risk; 5 removed
 
     public static function enabled(): bool {
         $v = Setting::getValue('sync_enabled');
@@ -84,7 +84,9 @@ final class SyncScheduler {
             $out = trim((string) Artisan::output());
             $lines = array_values(array_filter(array_map('trim', explode("\n", $out))));
             $message = $lines === [] ? 'Sync finished' : end($lines);
-            $status = $code === 0 ? 'ok' : 'failed';
+            $unconfigured = $code !== 0 && (stripos($message, 'not connected') !== false);
+            $status = $code === 0 ? 'ok' : ($unconfigured ? 'skipped-unconfigured' : 'failed');
+            if ($unconfigured) $message = 'Waiting for setup — connect MyWhoosh and Garmin to start syncing.';
             Setting::putValue('sync_last_status', $status);
             Setting::putValue('sync_last_message', mb_substr($message, 0, 500));
             self::applyBackoff($status, $message);
@@ -105,7 +107,7 @@ final class SyncScheduler {
      *  (>1h) is not probed every interval. Cap 2h. Success clears it. */
     public static function applyBackoff(string $status, string $message): void {
         $busy = stripos($message,'session active')!==false || stripos($message,'Skipped:')===0;
-        if ($status==='ok' && !$busy) { Setting::putValue('sync_fail_streak','0'); Setting::putValue('sync_backoff_until',''); return; }
+        if (($status==='ok' && !$busy) || $status==='skipped-unconfigured') { Setting::putValue('sync_fail_streak','0'); Setting::putValue('sync_backoff_until',''); return; }
         $streak = (int)(Setting::getValue('sync_fail_streak') ?? 0) + 1;
         Setting::putValue('sync_fail_streak',(string)$streak);
         $mins = min(120, 15 * (2 ** min($streak-1,3))) + random_int(0,5);
